@@ -1,0 +1,12 @@
+*.o
+*.out
+*.exe
+*.lib
+*.a
+*.so
+*.so.*
+*.dll
+*.dylib
+*.obj
+.cache/
+demo
