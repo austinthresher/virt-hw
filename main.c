@@ -1,3 +1,4 @@
+#include "text.h"
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_render.h>
@@ -18,6 +19,8 @@
 #define SCREEN_H 400
 #define SCALING SDL_LOGICAL_PRESENTATION_INTEGER_SCALE
 #define FPS_CAP "120"
+
+struct color dual_mode(uint16_t x, uint16_t y);
 
 SDL_Window *window = NULL;
 SDL_Renderer *renderer = NULL;
@@ -64,20 +67,61 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[]) {
     }
     SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_PIXELART);
 
-    vram_init(0x100000);
-    ifb_reset_colors();
-    ifb_set_framebuffer_size(1024, 1024);
+    vram_init(0x110000);
+    ifb_set_address(0);
+    text_set_address(0x100000);
     display_set_resolution(SCREEN_W, SCREEN_H);
-    display_set_mode(ifb_pixel);
-
-    for (int y = 0; y < ifb_framebuffer_h(); y++) {
-        for (int x = 0; x < ifb_framebuffer_w(); x++) {
+    display_set_mode(dual_mode);
+    ifb_set_size(1024, 1024);
+    for (int y = 0; y < ifb_h(); y++) {
+        for (int x = 0; x < ifb_w(); x++) {
             ifb_write(x, y, (x ^ y) % 256);
         }
     }
+    text_set_columns(80);
+    int y = (SCREEN_H - 64) / 16;
+    for (int i = 0; i < 78; i++) {
+        text_write_char(1+i, y*2 - 1, 0xC4);
+    }
+    text_write_char(0, y*2, 0xB3);
+    text_write_char(79, y*2, 0xB3);
+    text_write_char(0, y*2+1, 0xB3);
+    text_write_char(79, y*2+1, 0xB3);
+    for (int i = 0; i < 3; i++) {
+        text_write_char(0, y+1+i, 0xB3);
+        text_write_char(79, y+1+i, 0xB3);
+    }
+    text_write_char(0, y*2-1, 0xDA);
+    text_write_char(79, y*2-1, 0xBF);
+    text_write_string(1, y*2, "Name");
+    text_write_string(14, y*2, "Class  AC  Hits  Status");
+    text_write_string(42 + 1, y*2, "Name");
+    text_write_string(42 + 14, y*2, "Class  AC  Hits  Status");
+    text_write_string(1, y+1, "Crunch");
+    text_write_string(14, y+1, "N-Fig   2    19  / 19  ");
+    text_write_string(42 + 1, y+1, "Dorf");
+    text_write_string(42 + 14, y+1, "N-Sam   0     5  / 23  ");
+    text_write_string(1, y+2, "Pockets");
+    text_write_string(14, y+2, "E-Thi   7    11  / 17  ");
+    text_write_string(42 + 1, y+2, "Jorts");
+    text_write_string(42 + 14, y+2, "E-Pri   6    12  / 15  ");
+    text_write_string(1, y+3, "Tim");
+    text_write_string(14, y+3, "E-Mag   9     7  / 8  ");
+    text_write_string(42 + 1, y+3, "Fish");
+    text_write_string(42 + 14, y+3, "N-Mag   8     0  DEAD");
+    ifb_reset_colors();
 
     return SDL_APP_CONTINUE;
 }
+
+struct color dual_mode(uint16_t x, uint16_t y) {
+    if (y >= display_h() - 16 * 3 - 8 * 3 + 2) {
+        text_set_double(false, y >= display_h() - 16 * 3);
+        return text_pixel(x, y);
+    }
+    return ifb_pixel(x, y);
+}
+
 
 SDL_AppResult SDL_AppIterate(void* appstate) {
     static int t = 0;

@@ -14,9 +14,9 @@ static const uint8_t bs[] = { 0, 0x55, 0xAA, 0xFF };
 
 static struct color colors[256] = {};
 
-uint16_t ifb_framebuffer_w() { return framebuffer_w; }
-uint16_t ifb_framebuffer_h() { return framebuffer_h; }
-uint32_t ifb_framebuffer_addr() { return framebuffer_addr; }
+uint16_t ifb_w() { return framebuffer_w; }
+uint16_t ifb_h() { return framebuffer_h; }
+uint32_t ifb_addr() { return framebuffer_addr; }
 uint16_t ifb_scroll_x() { return scroll_x; }
 uint16_t ifb_scroll_y() { return scroll_y; }
 
@@ -30,12 +30,12 @@ void ifb_reset_colors() {
     }
 }
 
-void ifb_set_framebuffer_size(uint16_t w, uint16_t h) {
+void ifb_set_size(uint16_t w, uint16_t h) {
     framebuffer_w = w;
     framebuffer_h = h;
 }
 
-void ifb_set_framebuffer_address(uint32_t addr) {
+void ifb_set_address(uint32_t addr) {
     framebuffer_addr = addr;
 }
 

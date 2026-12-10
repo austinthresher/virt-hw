@@ -1,8 +1,8 @@
 CC         := gcc
 CFLAGS     := -Wall
 TARGET     := demo
-SRCS       := main.c ram.c display.c indexedfb.c
-INCS       := ram.h display.h indexedfb.h
+SRCS       := main.c ram.c display.c indexedfb.c font.c text.c
+INCS       := ram.h display.h indexedfb.h font.h text.h
 SDL3_FLAGS := $(shell pkg-config --cflags sdl3)
 SDL3_LIBS  := $(shell pkg-config --libs sdl3)
 
