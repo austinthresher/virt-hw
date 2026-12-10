@@ -9,7 +9,10 @@
 #include <SDL3/SDL_main.h>
 #include <SDL3/SDL_timer.h>
 
+#include "ram.h"
+#include "display.h"
 #include "indexedfb.h"
+
 
 #define SCREEN_W 640
 #define SCREEN_H 400
@@ -51,7 +54,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[]) {
         return SDL_APP_FAILURE;
     }
     texture = SDL_CreateTexture(renderer,
-                                SDL_PIXELFORMAT_INDEX8,
+                                SDL_PIXELFORMAT_XRGB8888,
                                 SDL_TEXTUREACCESS_STREAMING,
                                 SCREEN_W,
                                 SCREEN_H);
@@ -61,13 +64,15 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[]) {
     }
     SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_PIXELART);
 
-    ifb_init(0x100000);
-    ifb_set_display_resolution(SCREEN_W, SCREEN_H);
+    vram_init(0x100000);
+    ifb_reset_colors();
     ifb_set_framebuffer_size(1024, 1024);
+    display_set_resolution(SCREEN_W, SCREEN_H);
+    display_set_mode(ifb_pixel);
 
     for (int y = 0; y < ifb_framebuffer_h(); y++) {
         for (int x = 0; x < ifb_framebuffer_w(); x++) {
-            ifb_write_pixel(x, y, (x ^ y) % 256);
+            ifb_write(x, y, (x ^ y) % 256);
         }
     }
 
@@ -78,8 +83,7 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
     static int t = 0;
     t++;
     ifb_set_scroll(t, (uint16_t)(64 * SDL_sin(t / 50.0)));
-    SDL_Surface *screen = ifb_render();
-    SDL_SetTexturePalette(texture, SDL_GetSurfacePalette(screen));
+    SDL_Surface *screen = display_render();
     SDL_UpdateTexture(texture, NULL, screen->pixels, screen->pitch);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
@@ -115,5 +119,6 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result) {
     if (window) {
         SDL_DestroyWindow(window);
     }
-    ifb_free();
+    display_free();
+    ram_free();
 }

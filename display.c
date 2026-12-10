@@ -1,0 +1,77 @@
+#include "display.h"
+
+#include <SDL3/SDL_oldnames.h>
+#include <SDL3/SDL_pixels.h>
+#include <stddef.h>
+
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_surface.h>
+
+static struct color null_mode(uint16_t _x, uint16_t _y) {
+    return (struct color){0, 0, 0};
+}
+
+static display_mode_fn plot_pixel = null_mode;
+static uint16_t resolution_w = 640;
+static uint16_t resolution_h = 400;
+static struct SDL_Surface *display = NULL;
+
+void display_set_mode(display_mode_fn callback) {
+    plot_pixel = callback ? callback : null_mode;
+}
+
+void display_set_resolution(uint16_t w, uint16_t h) {
+    resolution_w = w;
+    resolution_h = h;
+}
+
+uint16_t display_w() {
+    return resolution_w;
+}
+
+uint16_t display_h() {
+    return resolution_h;
+}
+
+void display_free() {
+    if (display) {
+        SDL_DestroySurface(display);
+    }
+    display = NULL;
+}
+
+static void ensure_display() {
+    if (display) {
+        if (display->w == resolution_w && display->h == resolution_h) {
+            return;
+        }
+        SDL_DestroySurface(display);
+    }
+    display = SDL_CreateSurface(resolution_w,
+                                resolution_h,
+                                SDL_PIXELFORMAT_XRGB8888);
+}
+
+struct SDL_Surface *display_render() {
+    ensure_display();
+    if (SDL_MUSTLOCK(display)) {
+        SDL_LockSurface(display);
+    }
+    const SDL_PixelFormatDetails *fmt = SDL_GetPixelFormatDetails(display->format);
+    uint8_t *pixels = (uint8_t*)display->pixels;
+    if (!pixels) {
+        goto done;
+    }
+    for (int y = 0; y < resolution_h; y++) {
+        uint32_t *row = (uint32_t*)&pixels[y*display->pitch];
+        for (int x = 0; x < resolution_w; x++) {
+            struct color c = plot_pixel(x, y);
+            row[x] = SDL_MapRGB(fmt, NULL, c.r, c.g, c.b);
+        }
+    }
+done:
+    if (SDL_MUSTLOCK(display)) {
+        SDL_UnlockSurface(display);
+    }
+    return display;
+}

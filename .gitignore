@@ -9,4 +9,5 @@
 *.dylib
 *.obj
 .cache/
+.vscode/
 demo
