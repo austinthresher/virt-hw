@@ -1,28 +1,26 @@
-CC         := gcc
-CFLAGS     := -Wall
-TARGET     := demo
-LIBSRCS    := vhw/ram.c vhw/display.c vhw/ifb.c vhw/font.c vhw/text.c
-LIBINCS    := vhw/ram.h vhw/display.h vhw/ifb.h vhw/font.h vhw/text.h vhw/types.h
-LIBOBJS    := $(LIBSRCS:.c=.o)
-SRCS       := main.c
-SDL3_FLAGS := $(shell pkg-config --cflags sdl3)
-SDL3_LIBS  := $(shell pkg-config --libs sdl3)
-CFLAGS += -O3 $(SDL3_FLAGS)
-LDLIBS += $(SDL3_LIBS)
+CC     := gcc
+CFLAGS += $(shell pkg-config --cflags sdl3) -Wall -O3
+LDLIBS += $(shell pkg-config --libs sdl3)
+LIBSRC := $(wildcard vhw/*.c)
+LIBINC := $(wildcard vhw/*.h)
+LIBOBJ := $(LIBSRC:.c=.o)
+
+TARGET := demo
+SRC    := main.c
 
 all: $(TARGET)
 
-vhw/%.o: vhw/%.c $(LIBINCS)
+vhw/%.o: vhw/%.c $(LIBINC)
 	$(CC) $(CFLAGS) -c $< -o $@ $(LDLIBS)
 
-$(TARGET): $(SRCS) $(LIBOBJS)
+$(TARGET): $(SRC) $(LIBOBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
 
 debug: CFLAGS += -g -DDEBUG -O0
-debug: $(SRCS) $(LIBOBJS)
+debug: $(SRC) $(LIBOBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
 
 clean:
-	rm -f $(TARGET) *.o vhw/*.o
+	rm -f $(TARGET) $(LIBOBJ)
 
 .PHONY: all clean
