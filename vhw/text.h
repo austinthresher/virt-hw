@@ -1,12 +1,10 @@
 #ifndef VHW_TEXT_H_
 #define VHW_TEXT_H_
 
-#include "display.h"
+#include "types.h"
 
 #include <stdint.h>
 #include <stdbool.h>
-
-// todo: char data in vram, palette in vram, bg/fg colors, optional cursor
 
 void vhw_text_set_columns(uint8_t cols);
 void vhw_text_set_addr(uint32_t addr);

@@ -2,7 +2,7 @@ CC         := gcc
 CFLAGS     := -Wall
 TARGET     := demo
 LIBSRCS    := vhw/ram.c vhw/display.c vhw/ifb.c vhw/font.c vhw/text.c
-LIBINCS    := vhw/ram.h vhw/display.h vhw/ifb.h vhw/font.h vfw/text.h
+LIBINCS    := vhw/ram.h vhw/display.h vhw/ifb.h vhw/font.h vhw/text.h vhw/types.h
 LIBOBJS    := $(LIBSRCS:.c=.o)
 SRCS       := main.c
 SDL3_FLAGS := $(shell pkg-config --cflags sdl3)
@@ -12,7 +12,7 @@ LDLIBS += $(SDL3_LIBS)
 
 all: $(TARGET)
 
-vhw/%.o: vhw/%.c
+vhw/%.o: vhw/%.c $(LIBINCS)
 	$(CC) $(CFLAGS) -c $< -o $@ $(LDLIBS)
 
 $(TARGET): $(SRCS) $(LIBOBJS)

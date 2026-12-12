@@ -4,6 +4,10 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+// TODO: Memory-mapping VRAM shouldn't be vhw's concern. Instead, make a handle
+// to a generic block of memory we can hand to the other devices to use as they
+// need. An application that wants memory mapping can build it on top.
+
 void vhw_ram_init(uint32_t size);
 void vhw_vram_init(uint32_t size);
 void vhw_vram_init_mapped(uint32_t addr, uint32_t size);

@@ -3,7 +3,7 @@
 #ifndef VHW_IFB_H_
 #define VHW_IFB_H_
 
-#include "display.h"
+#include "types.h"
 
 #include <stdint.h>
 

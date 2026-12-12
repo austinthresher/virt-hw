@@ -1,28 +1,34 @@
 #include "display.h"
 
-#include <SDL3/SDL_oldnames.h>
-#include <SDL3/SDL_pixels.h>
 #include <stddef.h>
 
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_pixels.h>
 #include <SDL3/SDL_surface.h>
 
-static struct color null_mode(uint16_t _x, uint16_t _y) {
-    return (struct color){0, 0, 0};
-}
 
-static vhw_pixel_fn plot_pixel = null_mode;
+static struct SDL_Surface *display = NULL;
 static uint16_t resolution_w = 640;
 static uint16_t resolution_h = 400;
-static struct SDL_Surface *display = NULL;
+static struct color bg_color = {0, 0, 0};
+
+static struct color background_pixel(uint16_t _x, uint16_t _y) {
+    return bg_color;
+}
+
+static vhw_pixel_fn plot_pixel = background_pixel;
 
 void vhw_display_set_pixel_fn(vhw_pixel_fn callback) {
-    plot_pixel = callback ? callback : null_mode;
+    plot_pixel = callback ? callback : background_pixel;
 }
 
 void vhw_display_set_res(uint16_t w, uint16_t h) {
     resolution_w = w;
     resolution_h = h;
+}
+
+void vhw_display_set_color(struct color c) {
+    bg_color = c;
 }
 
 uint16_t vhw_display_w() {
