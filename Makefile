@@ -6,7 +6,7 @@ LIBINC := $(wildcard vhw/*.h)
 LIBOBJ := $(LIBSRC:.c=.o)
 
 TARGET := demo
-SRC    := main.c
+SRC    := main.c app.c
 
 all: $(TARGET)
 
