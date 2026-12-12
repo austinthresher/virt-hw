@@ -1,4 +1,3 @@
-#include "text.h"
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_render.h>
@@ -10,10 +9,10 @@
 #include <SDL3/SDL_main.h>
 #include <SDL3/SDL_timer.h>
 
-#include "ram.h"
-#include "display.h"
-#include "ifb.h"
-#include "text.h"
+#include "vhw/ram.h"
+#include "vhw/display.h"
+#include "vhw/ifb.h"
+#include "vhw/text.h"
 
 
 #define SCREEN_W 640
