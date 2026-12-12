@@ -13,6 +13,7 @@
 #include "ram.h"
 #include "display.h"
 #include "indexedfb.h"
+#include "text.h"
 
 
 #define SCREEN_W 640
@@ -67,67 +68,67 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[]) {
     }
     SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_PIXELART);
 
-    vram_init(0x110000);
-    ifb_set_address(0);
-    text_set_address(0x100000);
-    display_set_resolution(SCREEN_W, SCREEN_H);
-    display_set_mode(dual_mode);
-    ifb_set_size(1024, 1024);
-    for (int y = 0; y < ifb_h(); y++) {
-        for (int x = 0; x < ifb_w(); x++) {
-            ifb_write(x, y, (x ^ y) % 256);
+    vhw_vram_init(0x110000);
+    vhw_ifb_set_addr(0);
+    vhw_text_set_addr(0x100000);
+    vhw_display_set_res(SCREEN_W, SCREEN_H);
+    vhw_display_set_pixel_fn(dual_mode);
+    vhw_ifb_set_size(1024, 1024);
+    for (int y = 0; y < vhw_ifb_h(); y++) {
+        for (int x = 0; x < vhw_ifb_w(); x++) {
+            vhw_ifb_write(x, y, (x ^ y) % 256);
         }
     }
-    text_set_columns(80);
+    vhw_text_set_columns(80);
     int y = (SCREEN_H - 64) / 16;
     for (int i = 0; i < 78; i++) {
-        text_write_char(1+i, y*2 - 1, 0xC4);
+        vhw_text_write_char(1+i, y*2 - 1, 0xC4);
     }
-    text_write_char(0, y*2, 0xB3);
-    text_write_char(79, y*2, 0xB3);
-    text_write_char(0, y*2+1, 0xB3);
-    text_write_char(79, y*2+1, 0xB3);
+    vhw_text_write_char(0, y*2, 0xB3);
+    vhw_text_write_char(79, y*2, 0xB3);
+    vhw_text_write_char(0, y*2+1, 0xB3);
+    vhw_text_write_char(79, y*2+1, 0xB3);
     for (int i = 0; i < 3; i++) {
-        text_write_char(0, y+1+i, 0xB3);
-        text_write_char(79, y+1+i, 0xB3);
+        vhw_text_write_char(0, y+1+i, 0xB3);
+        vhw_text_write_char(79, y+1+i, 0xB3);
     }
-    text_write_char(0, y*2-1, 0xDA);
-    text_write_char(79, y*2-1, 0xBF);
-    text_write_string(1, y*2, "Name");
-    text_write_string(14, y*2, "Class  AC  Hits  Status");
-    text_write_string(42 + 1, y*2, "Name");
-    text_write_string(42 + 14, y*2, "Class  AC  Hits  Status");
-    text_write_string(1, y+1, "Crunch");
-    text_write_string(14, y+1, "N-Fig   2    19  / 19  ");
-    text_write_string(42 + 1, y+1, "Dorf");
-    text_write_string(42 + 14, y+1, "N-Sam   0     5  / 23  ");
-    text_write_string(1, y+2, "Pockets");
-    text_write_string(14, y+2, "E-Thi   7    11  / 17  ");
-    text_write_string(42 + 1, y+2, "Jorts");
-    text_write_string(42 + 14, y+2, "E-Pri   6    12  / 15  ");
-    text_write_string(1, y+3, "Tim");
-    text_write_string(14, y+3, "E-Mag   9     7  / 8  ");
-    text_write_string(42 + 1, y+3, "Fish");
-    text_write_string(42 + 14, y+3, "N-Mag   8     0  DEAD");
-    ifb_reset_colors();
+    vhw_text_write_char(0, y*2-1, 0xDA);
+    vhw_text_write_char(79, y*2-1, 0xBF);
+    vhw_text_write_string(1, y*2, "Name");
+    vhw_text_write_string(14, y*2, "Class  AC  Hits  Status");
+    vhw_text_write_string(42 + 1, y*2, "Name");
+    vhw_text_write_string(42 + 14, y*2, "Class  AC  Hits  Status");
+    vhw_text_write_string(1, y+1, "Crunch");
+    vhw_text_write_string(14, y+1, "N-Fig   2    19  / 19  ");
+    vhw_text_write_string(42 + 1, y+1, "Dorf");
+    vhw_text_write_string(42 + 14, y+1, "N-Sam   0     5  / 23  ");
+    vhw_text_write_string(1, y+2, "Pockets");
+    vhw_text_write_string(14, y+2, "E-Thi   7    11  / 17  ");
+    vhw_text_write_string(42 + 1, y+2, "Jorts");
+    vhw_text_write_string(42 + 14, y+2, "E-Pri   6    12  / 15  ");
+    vhw_text_write_string(1, y+3, "Tim");
+    vhw_text_write_string(14, y+3, "E-Mag   9     7  / 8  ");
+    vhw_text_write_string(42 + 1, y+3, "Fish");
+    vhw_text_write_string(42 + 14, y+3, "N-Mag   8     0  DEAD");
+    vhw_ifb_reset_colors();
 
     return SDL_APP_CONTINUE;
 }
 
 struct color dual_mode(uint16_t x, uint16_t y) {
-    if (y >= display_h() - 16 * 3 - 8 * 3 + 2) {
-        text_set_double(false, y >= display_h() - 16 * 3);
-        return text_pixel(x, y);
+    if (y >= vhw_display_h() - 16 * 3 - 8 * 3 + 2) {
+        vhw_text_double(false, y >= vhw_display_h() - 16 * 3);
+        return vhw_text_pixel(x, y);
     }
-    return ifb_pixel(x, y);
+    return vhw_ifb_pixel(x, y);
 }
 
 
 SDL_AppResult SDL_AppIterate(void* appstate) {
     static int t = 0;
     t++;
-    ifb_set_scroll(t, (uint16_t)(64 * SDL_sin(t / 50.0)));
-    SDL_Surface *screen = display_render();
+    vhw_ifb_set_scroll(t, (uint16_t)(64 * SDL_sin(t / 50.0)));
+    SDL_Surface *screen = vhw_display_render();
     SDL_UpdateTexture(texture, NULL, screen->pixels, screen->pitch);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
@@ -163,6 +164,6 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result) {
     if (window) {
         SDL_DestroyWindow(window);
     }
-    display_free();
-    ram_free();
+    vhw_display_free();
+    vhw_ram_free();
 }

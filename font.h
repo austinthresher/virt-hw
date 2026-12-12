@@ -3,6 +3,6 @@
 
 #include <stdint.h>
 
-uint8_t font_default(uint8_t ch, uint8_t row);
+uint8_t vhw_font_default(uint8_t ch, uint8_t row);
 
 #endif
