@@ -1,4 +1,4 @@
-#include "indexedfb.h"
+#include "ifb.h"
 #include "ram.h"
 
 static uint16_t framebuffer_w = 1024;

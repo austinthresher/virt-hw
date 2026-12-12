@@ -12,7 +12,7 @@
 
 #include "ram.h"
 #include "display.h"
-#include "indexedfb.h"
+#include "ifb.h"
 #include "text.h"
 
 
