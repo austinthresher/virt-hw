@@ -11,8 +11,6 @@ struct SDL_Surface;
 void vhw_display_set_mode(struct vhw_display_mode mode);
 // This directly sets the size of the surface returned by vhw_display_render
 void vhw_display_set_res(uint16_t w, uint16_t h);
-// The default color returned when no external pixel function is set
-void vhw_display_set_color(struct color c);
 
 uint16_t vhw_display_w();
 uint16_t vhw_display_h();

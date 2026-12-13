@@ -8,6 +8,9 @@ static uint8_t columns = 80;
 static uint32_t base_addr = 0;
 static bool double_x = false;
 static bool double_y = false;
+static uint8_t mono_bg = 0;
+static uint8_t mono_fg = 7;
+static bool monochrome = true;
 
 void vhw_text_set_columns(uint8_t cols) {
     columns = cols;
@@ -37,6 +40,13 @@ void vhw_text_double(bool x, bool y) {
     double_y = y;
 }
 
+void vhw_text_monochrome(uint8_t bg, uint8_t fg) {
+    mono_bg = bg;
+    mono_fg = fg;
+    monochrome = true;
+}
+
+
 // Rendering state and mode definition
 
 // These will be configurable later, at least up to 8
@@ -59,7 +69,7 @@ void vhw_text_mode_before_line(uint16_t y) {
     shift_counter = 0;
 }
 
-struct color vhw_text_mode_next_pixel(uint16_t x) {
+uint8_t vhw_text_mode_next_pixel(uint16_t x) {
     if (shift_counter == 0) {
         char_x++;
         uint8_t ch = vhw_text_read_char(char_x, char_y);
@@ -74,10 +84,7 @@ struct color vhw_text_mode_next_pixel(uint16_t x) {
     shift_counter--;
 
 return_pixel:
-    if (bit) {
-        return (struct color) { 0xFF, 0xFF, 0xFF };
-    }
-    return (struct color) { 0, 0, 0 };
+    return bit ? mono_fg : mono_bg;
 }
 
 struct vhw_display_mode vhw_text_mode() {

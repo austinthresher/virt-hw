@@ -11,7 +11,7 @@ struct color {
 
 typedef void (*vhw_frame_fn)();
 typedef void (*vhw_line_fn)(uint16_t y);
-typedef struct color (*vhw_pixel_fn)(uint16_t x);
+typedef uint8_t (*vhw_pixel_fn)(uint16_t x);
 
 // A display mode is a set of callbacks that together describe the process of
 // rendering a frame in raster scan order. Each frame is a sequence of

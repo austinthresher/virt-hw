@@ -28,7 +28,7 @@ void demo_before_line(uint16_t y) {
     return vhw_ifb_mode_before_line(y);
 }
 
-struct color demo_next_pixel(uint16_t x) {
+uint8_t demo_next_pixel(uint16_t x) {
     if (text_mode) {
         return vhw_text_mode_next_pixel(x);
     }

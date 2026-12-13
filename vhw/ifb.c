@@ -1,5 +1,4 @@
 #include "ifb.h"
-#include "palette.h"
 #include "ram.h"
 
 static uint16_t framebuffer_w = 1024;
@@ -66,8 +65,8 @@ void vhw_ifb_mode_before_line(uint16_t y) {
     cur_y = y;
 }
 
-struct color vhw_ifb_mode_next_pixel(uint16_t x) {
-    return vhw_palette(vhw_ifb_read(x+scroll_x, cur_y+scroll_y));
+uint8_t vhw_ifb_mode_next_pixel(uint16_t x) {
+    return vhw_ifb_read(x+scroll_x, cur_y+scroll_y);
 }
 
 struct vhw_display_mode vhw_ifb_mode() {

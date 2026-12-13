@@ -1,4 +1,5 @@
 #include "display.h"
+#include "palette.h"
 
 #include <stddef.h>
 
@@ -10,12 +11,11 @@
 static struct SDL_Surface *display = NULL;
 static uint16_t resolution_w = 640;
 static uint16_t resolution_h = 400;
-static struct color bg_color = {0, 0, 0};
 
 static void null_frame() {}
 static void null_line(uint16_t _y) {}
-static struct color background_pixel(uint16_t _x) {
-    return bg_color;
+static uint8_t background_pixel(uint16_t _x) {
+    return 0;
 }
 
 static vhw_frame_fn before_frame = null_frame;
@@ -35,10 +35,6 @@ void vhw_display_set_mode(struct vhw_display_mode mode) {
 void vhw_display_set_res(uint16_t w, uint16_t h) {
     resolution_w = w;
     resolution_h = h;
-}
-
-void vhw_display_set_color(struct color c) {
-    bg_color = c;
 }
 
 uint16_t vhw_display_w() {
@@ -83,7 +79,7 @@ struct SDL_Surface *vhw_display_render() {
         before_line(y);
         uint32_t *row = (uint32_t*)&pixels[y*display->pitch];
         for (int x = 0; x < resolution_w; x++) {
-            struct color c = next_pixel(x);
+            struct color c = vhw_palette(next_pixel(x));
             row[x] = SDL_MapRGB(fmt, NULL, c.r, c.g, c.b);
         }
         after_line(y);
