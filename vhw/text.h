@@ -13,6 +13,9 @@ void vhw_text_write_char(uint8_t x, uint8_t y, char c);
 void vhw_text_write_string(uint8_t x, uint8_t y, const char *str);
 void vhw_text_double(bool x, bool y);
 
-struct color vhw_text_pixel(uint16_t x, uint16_t y);
+struct vhw_display_mode vhw_text_mode();
+
+void vhw_text_mode_before_line(uint16_t y);
+struct color vhw_text_mode_next_pixel(uint16_t x);
 
 #endif

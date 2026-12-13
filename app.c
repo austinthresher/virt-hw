@@ -14,17 +14,34 @@
 
 const char *app_title = "demo";
 
-struct color plot_demo_pixel(uint16_t x, uint16_t y) {
-    if (y >= vhw_display_h() - 16 * 3 - 8 * 3 + 2) {
-        vhw_text_double(false, y >= vhw_display_h() - 16 * 3);
-        return vhw_text_pixel(x, y);
+static const int double_height = 16 * 3;
+static const int textbox_height = double_height + 8 * 3 + 2;
+static bool text_mode = false;
+
+void demo_before_line(uint16_t y) {
+    if (y >= vhw_display_h() - textbox_height) {
+        text_mode = true;
+        vhw_text_double(false, y >= vhw_display_h() - double_height);
+        return vhw_text_mode_before_line(y);
     }
-    return vhw_ifb_pixel(x, y);
+    text_mode = false;
+    return vhw_ifb_mode_before_line(y);
+}
+
+struct color demo_next_pixel(uint16_t x) {
+    if (text_mode) {
+        return vhw_text_mode_next_pixel(x);
+    }
+    return vhw_ifb_mode_next_pixel(x);
 }
 
 bool app_init() {
     vhw_display_set_res(SCREEN_W, SCREEN_H);
-    vhw_display_set_pixel_fn(plot_demo_pixel);
+    vhw_display_set_mode((struct vhw_display_mode) {
+        .before_line = demo_before_line,
+        .next_pixel = demo_next_pixel
+    });
+
     vhw_vram_init(0x110000);
     vhw_ifb_set_addr(0);
     vhw_text_set_addr(0x100000);

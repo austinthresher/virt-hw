@@ -58,6 +58,21 @@ void vhw_ifb_write(uint16_t x, uint16_t y, uint8_t col_idx) {
     vhw_vram_write(vhw_ifb_addr_of(x, y), col_idx);
 }
 
-struct color vhw_ifb_pixel(uint16_t x, uint16_t y) {
-    return vhw_palette(vhw_ifb_read(x+scroll_x, y+scroll_y));
+// Rendering state and mode definition
+
+static uint16_t cur_y = 0;
+
+void vhw_ifb_mode_before_line(uint16_t y) {
+    cur_y = y;
+}
+
+struct color vhw_ifb_mode_next_pixel(uint16_t x) {
+    return vhw_palette(vhw_ifb_read(x+scroll_x, cur_y+scroll_y));
+}
+
+struct vhw_display_mode vhw_ifb_mode() {
+    return (struct vhw_display_mode) {
+        .before_line = vhw_ifb_mode_before_line,
+        .next_pixel = vhw_ifb_mode_next_pixel
+    };
 }
