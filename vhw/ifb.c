@@ -1,11 +1,15 @@
 #include "ifb.h"
-#include "ram.h"
 
+static struct vhw_memory vram = vhw_NULL;
 static uint16_t framebuffer_w = 1024;
 static uint16_t framebuffer_h = 1024;
 static uint32_t framebuffer_addr = 0;
 static uint16_t scroll_x = 0;
 static uint16_t scroll_y = 0;
+
+void vhw_ifb_memory(struct vhw_memory mem) {
+    vram = mem;
+}
 
 uint16_t vhw_ifb_w() { return framebuffer_w; }
 uint16_t vhw_ifb_h() { return framebuffer_h; }
@@ -50,11 +54,11 @@ uint32_t vhw_ifb_addr_of(uint16_t x, uint16_t y) {
 }
 
 uint8_t vhw_ifb_read(uint16_t x, uint16_t y) {
-    return vhw_vram_read(vhw_ifb_addr_of(x, y));
+    return vhw_mem_read(vram, vhw_ifb_addr_of(x, y));
 }
 
 void vhw_ifb_write(uint16_t x, uint16_t y, uint8_t col_idx) {
-    vhw_vram_write(vhw_ifb_addr_of(x, y), col_idx);
+    vhw_mem_write(vram, vhw_ifb_addr_of(x, y), col_idx);
 }
 
 // Rendering state and mode definition

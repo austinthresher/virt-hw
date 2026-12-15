@@ -1,5 +1,5 @@
 #include "vhw/display.h"
-#include "vhw/ram.h"
+#include "vhw/mem.h"
 #include "vhw/ifb.h"
 #include "vhw/text.h"
 
@@ -16,6 +16,8 @@ const char *app_title = "demo";
 static const int double_height = 16 * 3;
 static const int textbox_height = double_height + 8 * 3 + 2;
 
+static struct vhw_memory vram = vhw_NULL;
+
 void demo_before_frame() {
     vhw_display_set_mode(vhw_ifb_mode());
 }
@@ -28,11 +30,14 @@ void demo_before_line(uint16_t y) {
 }
 
 bool app_init() {
+    vram = vhw_mem_alloc(0x110000);
+    vhw_text_memory(vram);
+    vhw_ifb_memory(vram);
+
     vhw_display_set_res(SCREEN_W, SCREEN_H);
     vhw_display_before_frame(demo_before_frame);
     vhw_display_before_line(demo_before_line);
 
-    vhw_vram_init(0x110000);
     vhw_ifb_set_addr(0);
     vhw_text_set_addr(0x100000);
 
@@ -95,5 +100,5 @@ SDL_AppResult app_update() {
 
 void app_exit() {
     vhw_display_free();
-    vhw_ram_free();
+    vhw_mem_free(&vram);
 }

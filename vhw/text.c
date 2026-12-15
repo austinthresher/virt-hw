@@ -1,9 +1,9 @@
 #include "text.h"
 #include "font.h"
-#include "ram.h"
 
 #include <string.h>
 
+static struct vhw_memory vram = vhw_NULL;
 static uint8_t columns = 80;
 static uint32_t base_addr = 0;
 static bool double_x = false;
@@ -11,6 +11,10 @@ static bool double_y = false;
 static uint8_t mono_bg = 0;
 static uint8_t mono_fg = 7;
 static bool monochrome = true;
+
+void vhw_text_memory(struct vhw_memory mem) {
+    vram = mem;
+}
 
 void vhw_text_set_columns(uint8_t cols) {
     columns = cols;
@@ -21,11 +25,11 @@ void vhw_text_set_addr(uint32_t addr) {
 }
 
 char vhw_text_read_char(uint8_t x, uint8_t y) {
-    return vhw_vram_read(base_addr + y*columns + x);
+    return vhw_mem_read(vram, base_addr + y*columns + x);
 }
 
 void vhw_text_write_char(uint8_t x, uint8_t y, char c) {
-    vhw_vram_write(base_addr + y*columns + x, c);
+    vhw_mem_write(vram, base_addr + y*columns + x, c);
 }
 
 void vhw_text_write_string(uint8_t x, uint8_t y, const char *str) {

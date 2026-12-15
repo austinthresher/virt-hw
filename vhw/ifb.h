@@ -4,8 +4,11 @@
 #define VHW_IFB_H_
 
 #include "types.h"
+#include "mem.h"
 
 #include <stdint.h>
+
+void vhw_ifb_memory(struct vhw_memory vram);
 
 // Full scrollable region, rendering wraps past these bounds
 void vhw_ifb_set_size(uint16_t w, uint16_t h);
