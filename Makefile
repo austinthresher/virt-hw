@@ -5,22 +5,23 @@ LIBSRC := $(wildcard vhw/*.c)
 LIBINC := $(wildcard vhw/*.h)
 LIBOBJ := $(LIBSRC:.c=.o)
 
-TARGET := demo
-SRC    := main.c app.c
+SRC    := main.c
 
-all: $(TARGET)
+all: mixed-demo text-demo ifb-demo
 
 vhw/%.o: vhw/%.c $(LIBINC)
 	$(CC) $(CFLAGS) -c $< -o $@ $(LDLIBS)
 
-$(TARGET): $(SRC) $(LIBOBJ)
+mixed-demo: mixed_demo.c $(SRC) $(LIBOBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
 
-debug: CFLAGS += -g -DDEBUG -O0
-debug: $(SRC) $(LIBOBJ)
+text-demo: text_demo.c $(SRC) $(LIBOBJ)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
+
+ifb-demo: ifb_demo.c $(SRC) $(LIBOBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
 
 clean:
-	rm -f $(TARGET) $(LIBOBJ)
+	rm -f mixed-demo text-demo ifb-demo $(LIBOBJ)
 
 .PHONY: all clean

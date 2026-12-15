@@ -52,8 +52,8 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[]) {
 
     // We expect app_init to set the virtual display size
     if (!SDL_CreateWindowAndRenderer(app_title,
-                                     vhw_display_w() * ZOOM,
-                                     vhw_display_h() * ZOOM,
+                                     vhw_display_w() * ZOOM + 8,
+                                     vhw_display_h() * ZOOM + 8,
                                      SDL_WINDOW_RESIZABLE |
                                      SDL_WINDOW_HIGH_PIXEL_DENSITY,
                                      &window,

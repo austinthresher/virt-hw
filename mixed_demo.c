@@ -11,7 +11,7 @@
 #define SCREEN_W 640
 #define SCREEN_H 400
 
-const char *app_title = "demo";
+const char *app_title = "mixed demo";
 
 static const int double_height = 16 * 3;
 static const int textbox_height = double_height + 8 * 3 + 2;
@@ -26,7 +26,11 @@ void demo_before_line(uint16_t y) {
     if (y == vhw_display_h() - textbox_height) {
         vhw_display_set_mode(vhw_text_mode());
     }
-    vhw_text_double(false, y >= vhw_display_h() - double_height);
+    vhw_text_set_double(false, y >= vhw_display_h() - double_height);
+    if (y > vhw_display_h() - textbox_height) {
+        uint8_t shade = (y - 1 - (vhw_display_h() - textbox_height)) / 8;
+        vhw_text_set_monochrome(232 + shade, 15);
+    }
 }
 
 bool app_init() {
@@ -39,7 +43,7 @@ bool app_init() {
     vhw_display_before_line(demo_before_line);
 
     vhw_ifb_set_addr(0);
-    vhw_text_set_addr(0x100000);
+    vhw_text_set_char_addr(0x100000, false);
 
     // Write a test pattern that shows every palette color
     int sq = 8;
