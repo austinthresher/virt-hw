@@ -36,7 +36,4 @@ uint16_t vhw_ifb_scroll_y();
 
 struct vhw_display_mode vhw_ifb_mode();
 
-void vhw_ifb_mode_before_line(uint16_t y);
-uint8_t vhw_ifb_mode_next_pixel(uint16_t x);
-
 #endif

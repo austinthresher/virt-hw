@@ -16,7 +16,4 @@ void vhw_text_monochrome(uint8_t bg, uint8_t fg);
 
 struct vhw_display_mode vhw_text_mode();
 
-void vhw_text_mode_before_line(uint16_t y);
-uint8_t vhw_text_mode_next_pixel(uint16_t x);
-
 #endif

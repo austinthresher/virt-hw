@@ -1,4 +1,3 @@
-#include "vhw/types.h"
 #include "vhw/display.h"
 #include "vhw/ram.h"
 #include "vhw/ifb.h"
@@ -16,31 +15,22 @@ const char *app_title = "demo";
 
 static const int double_height = 16 * 3;
 static const int textbox_height = double_height + 8 * 3 + 2;
-static bool text_mode = false;
 
-void demo_before_line(uint16_t y) {
-    if (y >= vhw_display_h() - textbox_height) {
-        text_mode = true;
-        vhw_text_double(false, y >= vhw_display_h() - double_height);
-        return vhw_text_mode_before_line(y);
-    }
-    text_mode = false;
-    return vhw_ifb_mode_before_line(y);
+void demo_before_frame() {
+    vhw_display_set_mode(vhw_ifb_mode());
 }
 
-uint8_t demo_next_pixel(uint16_t x) {
-    if (text_mode) {
-        return vhw_text_mode_next_pixel(x);
+void demo_before_line(uint16_t y) {
+    if (y == vhw_display_h() - textbox_height) {
+        vhw_display_set_mode(vhw_text_mode());
     }
-    return vhw_ifb_mode_next_pixel(x);
+    vhw_text_double(false, y >= vhw_display_h() - double_height);
 }
 
 bool app_init() {
     vhw_display_set_res(SCREEN_W, SCREEN_H);
-    vhw_display_set_mode((struct vhw_display_mode) {
-        .before_line = demo_before_line,
-        .next_pixel = demo_next_pixel
-    });
+    vhw_display_before_frame(demo_before_frame);
+    vhw_display_before_line(demo_before_line);
 
     vhw_vram_init(0x110000);
     vhw_ifb_set_addr(0);

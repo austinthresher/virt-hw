@@ -46,7 +46,6 @@ void vhw_text_monochrome(uint8_t bg, uint8_t fg) {
     monochrome = true;
 }
 
-
 // Rendering state and mode definition
 
 // These will be configurable later, at least up to 8
