@@ -7,7 +7,7 @@ LIBOBJ := $(LIBSRC:.c=.o)
 
 SRC    := main.c
 
-all: mixed-demo text-demo ifb-demo
+all: mixed-demo text-demo ifb-demo vdp-demo
 
 vhw/%.o: vhw/%.c $(LIBINC)
 	$(CC) $(CFLAGS) -c $< -o $@ $(LDLIBS)
@@ -21,7 +21,10 @@ text-demo: text_demo.c $(SRC) $(LIBOBJ)
 ifb-demo: ifb_demo.c $(SRC) $(LIBOBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
 
+vdp-demo: vdp_demo.c $(SRC) $(LIBOBJ)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
+
 clean:
-	rm -f mixed-demo text-demo ifb-demo $(LIBOBJ)
+	rm -f mixed-demo text-demo ifb-demo vdp-demo $(LIBOBJ)
 
 .PHONY: all clean
