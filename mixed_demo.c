@@ -29,7 +29,7 @@ void demo_before_line(uint16_t y) {
     vhw_text_set_double(false, y >= vhw_display_h() - double_height);
     if (y > vhw_display_h() - textbox_height) {
         uint8_t shade = (y - 1 - (vhw_display_h() - textbox_height)) / 8;
-        vhw_text_set_monochrome(232 + shade, 15);
+        vhw_text_set_monochrome(15, 232 + shade);
     }
 }
 
@@ -38,7 +38,7 @@ bool app_init() {
     vhw_text_memory(vram);
     vhw_ifb_memory(vram);
 
-    vhw_display_set_res(SCREEN_W, SCREEN_H);
+    vhw_display_resize(SCREEN_W, SCREEN_H);
     vhw_display_before_frame(demo_before_frame);
     vhw_display_before_line(demo_before_line);
 

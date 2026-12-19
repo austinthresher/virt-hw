@@ -262,6 +262,7 @@ static uint8_t font_8x8[256][8] = {
     { 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 },
 };
 
-uint8_t vhw_font_default(uint8_t ch, uint8_t row) {
-    return font_8x8[ch][row & 7];
+uint16_t vhw_font_default(uint8_t ch, uint8_t row) {
+    if (row >= sizeof(font_8x8[ch])) return 0;
+    return font_8x8[ch][row] << 8;
 }

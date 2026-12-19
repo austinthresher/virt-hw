@@ -4,8 +4,10 @@
 #include "types.h"
 
 #include <stdint.h>
+#include <stdbool.h>
 
-struct SDL_Surface;
+typedef struct SDL_Surface SDL_Surface;
+typedef struct SDL_Texture SDL_Texture;
 
 void vhw_display_set_mode(struct vhw_display_mode mode);
 
@@ -16,15 +18,39 @@ void vhw_display_before_line(vhw_line_fn callback);
 void vhw_display_after_line(vhw_line_fn callback);
 void vhw_display_after_frame(vhw_frame_fn callback);
 
-// This directly sets the size of the surface returned by vhw_display_render
-void vhw_display_set_res(uint16_t w, uint16_t h);
+// This directly sets the size expected by the update functions below.
+// This won't take effect until the next call to vhw_display_render.
+void vhw_display_resize(uint16_t w, uint16_t h);
 
 uint16_t vhw_display_w();
 uint16_t vhw_display_h();
 void vhw_display_free();
 
-// Don't free this surface manually, let vhw_display_free() handle it.
-// This is where the display mode callbacks are actually called.
-struct SDL_Surface *vhw_display_render();
+// This counter increments after every call to vhw_display_render(). Comparing
+// it with a previously returned value will tell you if the internal display
+// surface has changed.
+uint64_t vhw_display_frame_count();
+
+// The following functions coordinate access to the internal display surfaces
+// with mutexes, so only one thread can be executing any of these at the same
+// time.
+
+// Updates the internal display surface. The result isn't externally visible
+// until vhw_display_update_texture or vhw_display_update_surface are called.
+// This function is where the display mode callbacks are used; they will run
+// on the same thread.
+void vhw_display_render();
+
+// These assume the destination is already the same size as the display and
+// that vhw_display_render has been called at least once. Returns false on
+// failure, although I'm not sure if SDL_GetError will still be accurate.
+
+// Acquire the display surface mutex and copy its contents to the provided
+// texture. Per SDL, this should only be called on the main thread.
+bool vhw_display_update_texture(SDL_Texture *texture);
+
+// Acquire the display surface mutex and blit it to the provided surface. This
+// should be safe to call from any thread.
+bool vhw_display_update_surface(SDL_Surface *surface);
 
 #endif

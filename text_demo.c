@@ -39,12 +39,13 @@ bool app_init() {
     vram = vhw_mem_alloc(0x10000);
     vhw_text_memory(vram);
     vhw_display_set_mode(vhw_text_mode());
-    vhw_display_set_res(SCREEN_W, SCREEN_H);
+    vhw_display_resize(SCREEN_W, SCREEN_H);
     vhw_text_set_char_addr(0, true);
     vhw_text_set_attr_addr(1, true);
     vhw_text_set_columns(80);
     vhw_text_set_double(false, true);
-    vhw_text_set_color();
+    vhw_text_set_color(0, 0);
+    vhw_text_set_char_size(8, 8);
 
     // CGA Palette
     vhw_palette_set(0x1, (struct color){0x00, 0x00, 0xAA});

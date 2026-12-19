@@ -14,6 +14,12 @@ static bool double_y = false;
 static uint8_t mono_bg = 0;
 static uint8_t mono_fg = 7;
 static bool monochrome = true;
+static uint8_t fg_offset = 0;
+static uint8_t bg_offset = 0;
+static uint8_t char_w = 8;
+static uint8_t char_h = 8;
+static vhw_font_fn font_fn = vhw_font_default;
+static uint32_t font_addr = 0;
 
 void vhw_text_memory(struct vhw_memory mem) {
     vram = mem;
@@ -74,29 +80,48 @@ void vhw_text_set_double(bool x, bool y) {
     double_y = y;
 }
 
-void vhw_text_set_monochrome(uint8_t bg, uint8_t fg) {
-    mono_bg = bg;
-    mono_fg = fg;
+void vhw_text_set_monochrome(uint8_t fg, uint8_t bg) {
     monochrome = true;
+    mono_fg = fg;
+    mono_bg = bg;
 }
 
-void vhw_text_set_color() {
+void vhw_text_set_color(uint8_t fg_off, uint8_t bg_off) {
     monochrome = false;
+    fg_offset = fg_off;
+    bg_offset = bg_off;
+}
+
+// Fonts can be up to 16 pixels wide.
+void vhw_text_set_char_size(uint8_t width, uint8_t height) {
+    char_w = width ? width : 1;
+    char_h = height ? height : 1;
+}
+
+void vhw_text_set_font(vhw_font_fn fn) {
+    font_fn = fn ? fn : vhw_font_default;
+}
+
+uint16_t vhw_text_vram_font(uint8_t ch, uint8_t row) {
+    if (row >= char_h) return 0;
+    uint32_t offset = (ch * char_h + row) << (char_w > 8);
+    return vhw_mem_read16(vram, font_addr + offset);
+}
+
+void vhw_text_vram_font_set_addr(uint32_t addr) {
+    font_addr = addr;
 }
 
 // Rendering state and mode definition
 
-// These will be configurable later, at least up to 8
-const uint8_t char_w = 8;
-const uint8_t char_h = 8;
-
 uint16_t char_x = 0; // x pos, in characters (char index)
 uint16_t char_y = 0; // y pos, in characters (line index)
 uint8_t px_y = 0; // y pixel offset within the current line
-uint8_t char_pixels = 0; // shift register of pixels for the current char
+uint16_t char_pixels = 0; // shift register of pixels for the current char
 uint8_t shift_counter = 0;
 uint8_t cur_fg = 7;
 uint8_t cur_bg = 0;
+
 
 void vhw_text_mode_before_line(uint16_t y) {
     if (double_y) {
@@ -115,20 +140,20 @@ void vhw_text_mode_before_line(uint16_t y) {
 static void next_char() {
     char_x++;
     uint8_t ch = vhw_text_read_char(char_x, char_y);
-    char_pixels = vhw_font_default(ch, px_y);
+    char_pixels = font_fn(ch, px_y);
     if (!monochrome) {
         uint8_t attr = vhw_text_read_attr(char_x, char_y);
-        cur_fg = attr & 0xF;
-        cur_bg = (attr >> 4) & 0xF;
+        cur_fg = fg_offset + (attr & 0xF);
+        cur_bg = bg_offset + ((attr >> 4) & 0xF);
     }
 }
 
 uint8_t vhw_text_mode_next_pixel(uint16_t x) {
     if (shift_counter == 0) {
         next_char();
-        shift_counter = 8;
+        shift_counter = char_w;
     }
-    bool bit = char_pixels & 0x80;
+    bool bit = char_pixels & (1 << (8*sizeof(char_pixels) - 1));
     if (double_x && (x & 1)) { // skip shifting on odd pixels for double width
         goto return_pixel;
     }

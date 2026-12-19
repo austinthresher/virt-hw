@@ -6,17 +6,22 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_pixels.h>
 #include <SDL3/SDL_surface.h>
+#include <SDL3/SDL_mutex.h>
 
-
-static struct SDL_Surface *display = NULL;
-static uint16_t resolution_w = 640;
-static uint16_t resolution_h = 400;
-
+// Do-nothing callbacks so we never try to call a null function pointer
 static void null_frame() {}
 static void null_line(uint16_t _y) {}
-static uint8_t background_pixel(uint16_t _x) {
-    return 0;
-}
+static uint8_t background_pixel(uint16_t _x) { return 0; }
+
+static SDL_InitState init;
+static SDL_Mutex *front_mutex = NULL;
+static SDL_Mutex *back_mutex = NULL;
+static SDL_Surface *front_buf = NULL;
+static SDL_Surface *back_buf = NULL;
+static uint64_t frame_count = 0;
+
+static uint16_t resolution_w = 640;
+static uint16_t resolution_h = 400;
 
 static vhw_frame_fn before_frame = null_frame;
 static vhw_frame_fn after_frame = null_frame;
@@ -53,7 +58,7 @@ void vhw_display_after_frame(vhw_frame_fn callback) {
     user_after_frame = callback ? callback : null_frame;
 }
 
-void vhw_display_set_res(uint16_t w, uint16_t h) {
+void vhw_display_resize(uint16_t w, uint16_t h) {
     resolution_w = w;
     resolution_h = h;
 }
@@ -66,32 +71,77 @@ uint16_t vhw_display_h() {
     return resolution_h;
 }
 
+static void ensure_init() {
+    if (!SDL_ShouldInit(&init)) {
+        return;
+    }
+    front_mutex = SDL_CreateMutex();
+    back_mutex = SDL_CreateMutex();
+    SDL_SetInitialized(&init, true);
+}
+
 void vhw_display_free() {
-    if (display) {
-        SDL_DestroySurface(display);
+    if (!SDL_ShouldQuit(&init)) {
+        return;
     }
-    display = NULL;
+
+    SDL_LockMutex(front_mutex);
+    if (front_buf) {
+        SDL_DestroySurface(front_buf);
+    }
+    front_buf = NULL;
+    SDL_UnlockMutex(front_mutex);
+
+    SDL_LockMutex(back_mutex);
+    if (back_buf) {
+        SDL_DestroySurface(back_buf);
+    }
+    back_buf = NULL;
+    SDL_UnlockMutex(back_mutex);
+
+    if (front_mutex) {
+        SDL_DestroyMutex(front_mutex);
+        front_mutex = NULL;
+    }
+
+    if (back_mutex) {
+        SDL_DestroyMutex(back_mutex);
+        back_mutex = NULL;
+    }
+
+    SDL_SetInitialized(&init, false);
 }
 
-static void ensure_display() {
-    if (display) {
-        if (display->w == resolution_w && display->h == resolution_h) {
-            return;
+uint64_t vhw_display_frame_count() {
+    return frame_count;
+}
+
+static void ensure_backbuffer() {   
+    SDL_LockMutex(back_mutex);
+    if (back_buf) {
+        if (back_buf->w == resolution_w && back_buf->h == resolution_h) {
+            goto unlock;
         }
-        SDL_DestroySurface(display);
+        SDL_DestroySurface(back_buf);
     }
-    display = SDL_CreateSurface(resolution_w,
-                                resolution_h,
-                                SDL_PIXELFORMAT_XRGB8888);
+    back_buf = SDL_CreateSurface(resolution_w,
+                                 resolution_h,
+                                 SDL_PIXELFORMAT_XRGB8888);
+unlock:
+    SDL_UnlockMutex(back_mutex);
 }
 
-struct SDL_Surface *vhw_display_render() {
-    ensure_display();
-    if (SDL_MUSTLOCK(display)) {
-        SDL_LockSurface(display);
+void vhw_display_render() {
+    ensure_init();
+    SDL_LockMutex(back_mutex);
+    ensure_backbuffer();
+
+    SDL_Surface *s = back_buf;
+    if (SDL_MUSTLOCK(s)) {
+        SDL_LockSurface(s);
     }
-    const SDL_PixelFormatDetails *fmt = SDL_GetPixelFormatDetails(display->format);
-    uint8_t *pixels = (uint8_t*)display->pixels;
+    const SDL_PixelFormatDetails *fmt = SDL_GetPixelFormatDetails(s->format);
+    uint8_t *pixels = (uint8_t*)s->pixels;
     if (!pixels) {
         goto done;
     }
@@ -100,7 +150,7 @@ struct SDL_Surface *vhw_display_render() {
     for (int y = 0; y < resolution_h; y++) {
         user_before_line(y);
         before_line(y);
-        uint32_t *row = (uint32_t*)&pixels[y*display->pitch];
+        uint32_t *row = (uint32_t*)&pixels[y*s->pitch];
         for (int x = 0; x < resolution_w; x++) {
             struct color c = vhw_palette(next_pixel(x));
             row[x] = SDL_MapRGB(fmt, NULL, c.r, c.g, c.b);
@@ -110,9 +160,36 @@ struct SDL_Surface *vhw_display_render() {
     }
     after_frame();
     user_after_frame();
-done:
-    if (SDL_MUSTLOCK(display)) {
-        SDL_UnlockSurface(display);
+    if (SDL_MUSTLOCK(s)) {
+        SDL_UnlockSurface(s);
     }
-    return display;
+    SDL_LockMutex(front_mutex);
+    back_buf = front_buf;
+    front_buf = s;
+    frame_count++;
+    SDL_UnlockMutex(front_mutex);
+done:
+    SDL_UnlockMutex(back_mutex);
+}
+
+bool vhw_display_update_texture(SDL_Texture *dst) {
+    bool r = false;
+    ensure_init();
+    SDL_LockMutex(front_mutex);
+    if (front_buf) {
+        r = SDL_UpdateTexture(dst, NULL, front_buf->pixels, front_buf->pitch);
+    }
+    SDL_UnlockMutex(front_mutex);
+    return r;
+}
+
+bool vhw_display_update_surface(SDL_Surface *dst) {
+    bool r = false;
+    ensure_init();
+    SDL_LockMutex(front_mutex);
+    if (front_buf) {
+        r = SDL_BlitSurface(front_buf, NULL, dst, NULL);
+    }
+    SDL_UnlockMutex(front_mutex);
+    return r;
 }

@@ -1,7 +1,6 @@
 #include "vhw/display.h"
 #include "vhw/mem.h"
 #include "vhw/vdp.h"
-#include "vhw/palette.h"
 
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_stdinc.h>
@@ -19,7 +18,7 @@ bool app_init() {
     vram = vhw_mem_alloc(0x10000);
     vhw_vdp_memory(vram);
     vhw_display_set_mode(vhw_vdp_mode());
-    vhw_display_set_res(SCREEN_W, SCREEN_H);
+    vhw_display_resize(SCREEN_W, SCREEN_H);
     vhw_vdp_set_fg_addr(0x1000);
     vhw_vdp_set_fg_size(4, 4);
     vhw_vdp_set_fg_hscroll_mode(VHW_VDP_HSCROLL_CELL);

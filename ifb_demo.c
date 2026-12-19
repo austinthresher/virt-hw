@@ -18,7 +18,7 @@ bool app_init() {
     vram = vhw_mem_alloc(0x100000);
     vhw_ifb_memory(vram);
 
-    vhw_display_set_res(SCREEN_W, SCREEN_H);
+    vhw_display_resize(SCREEN_W, SCREEN_H);
     vhw_ifb_set_addr(0);
     vhw_display_set_mode(vhw_ifb_mode());
 

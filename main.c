@@ -93,8 +93,8 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
     if (!ensure_texture(vhw_display_w(), vhw_display_h())) {
         return SDL_APP_FAILURE;
     }
-    SDL_Surface *screen = vhw_display_render();
-    SDL_UpdateTexture(texture, NULL, screen->pixels, screen->pitch);
+    vhw_display_render();
+    vhw_display_update_texture(texture);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     SDL_RenderTexture(renderer, texture, NULL, NULL);
