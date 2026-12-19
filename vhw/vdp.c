@@ -46,10 +46,14 @@ enum vhw_vdp_hscroll_mode fg_hscroll_mode = VHW_VDP_HSCROLL_NONE;
 enum vhw_vdp_hscroll_mode bg_hscroll_mode = VHW_VDP_HSCROLL_NONE;
 enum vhw_vdp_vscroll_mode fg_vscroll_mode = VHW_VDP_VSCROLL_NONE;
 enum vhw_vdp_vscroll_mode bg_vscroll_mode = VHW_VDP_VSCROLL_NONE;
-static uint8_t fg_w = 32;
-static uint8_t fg_h = 32;
-static uint8_t bg_w = 32;
-static uint8_t bg_h = 32;
+static uint8_t fg_w = 1;
+static uint8_t fg_h = 1;
+static uint8_t bg_w = 1;
+static uint8_t bg_h = 1;
+static uint16_t ov_left = 0;
+static uint16_t ov_right = 0;
+static uint16_t ov_top = 0;
+static uint16_t ov_bot = 0;
 
 
 void vhw_vdp_memory(struct vhw_memory mem) {
@@ -91,17 +95,11 @@ void vhw_vdp_set_overlay_addr(uint32_t addr) {
 }
 
 void vhw_vdp_set_fg_size(uint8_t w, uint8_t h) {
-    if (w == 0 || h == 0) {
-        fg_w = fg_h = 0;
-    }
     fg_w = next_pow(w);
     fg_h = next_pow(h);
 }
 
 void vhw_vdp_set_bg_size(uint8_t w, uint8_t h) {
-    if (w == 0 || h == 0) {
-        bg_w = bg_h = 0;
-    }
     bg_w = next_pow(w);
     bg_h = next_pow(h);
 }
@@ -240,11 +238,22 @@ struct vhw_pixels vhw_vdp_read_pixels_at(uint16_t tile, uint8_t row) {
     return vhw_vdp_read_pixels(vhw_vdp_addr_of_pixel_row(tile, row));
 }
 
+void vhw_vdp_set_overlay_region(uint16_t left, uint16_t right, uint16_t top,
+                                uint16_t bot) {
+    ov_left = left;
+    ov_right = right;
+    ov_top = top;
+    ov_bot = bot;
+}
+
 // Rendering state and mode definition
 
 // Consider making some of these public?
 
 static uint16_t fg_hscroll_at(uint16_t px_y) {
+    if (fg_vscroll_mode == VHW_VDP_VSCROLL_FULL) {
+        px_y += vhw_mem_read16(vram, fg_vscroll_addr) & 7;
+    }
     if (fg_hscroll_mode == VHW_VDP_HSCROLL_FULL) {
         return vhw_mem_read16(vram, fg_hscroll_addr);
     }
@@ -259,6 +268,9 @@ static uint16_t fg_hscroll_at(uint16_t px_y) {
 }
 
 static uint16_t bg_hscroll_at(uint16_t px_y) {
+    if (bg_vscroll_mode == VHW_VDP_VSCROLL_FULL) {
+        px_y += vhw_mem_read16(vram, bg_vscroll_addr) & 7;
+    }
     if (bg_hscroll_mode == VHW_VDP_HSCROLL_FULL) {
         return vhw_mem_read16(vram, bg_hscroll_addr);
     }
@@ -310,23 +322,52 @@ struct vhw_tile_entry fg_tile(uint16_t screen_x, uint16_t screen_y,
     uint16_t plane_y = fg_plane_y(screen_x, screen_y);
     uint8_t tile_x = plane_x / 8;
     uint8_t tile_y = plane_y / 8;
-    *partial_x = plane_x & 7;
-    *row = plane_y & 7;
-    return vhw_vdp_read_fg_tile(tile_x, tile_y);
+    struct vhw_tile_entry t = vhw_vdp_read_fg_tile(tile_x, tile_y);
+    *row = t.vflip ? 7 - (plane_y & 7) : plane_y & 7;
+    *partial_x = t.hflip ? 7 - (plane_x & 7) : plane_x & 7;
+    return t;
 }
 
+static uint16_t bg_plane_x(uint16_t screen_x, uint16_t screen_y) {
+    uint16_t x_mask = bg_w * 8 - 1;
+    return (screen_x + bg_hscroll_at(screen_y)) & x_mask;
+}
+
+static uint16_t bg_plane_y(uint16_t screen_x, uint16_t screen_y) {
+    uint16_t y_mask = bg_h * 8 - 1;
+    return (screen_y + bg_vscroll_at(screen_x)) & y_mask;
+}
+
+struct vhw_tile_entry bg_tile(uint16_t screen_x, uint16_t screen_y,
+                              uint8_t *partial_x, uint8_t *row) {
+    uint16_t plane_x = bg_plane_x(screen_x, screen_y);
+    uint16_t plane_y = bg_plane_y(screen_x, screen_y);
+    uint8_t tile_x = plane_x / 8;
+    uint8_t tile_y = plane_y / 8;
+    struct vhw_tile_entry t = vhw_vdp_read_bg_tile(tile_x, tile_y);
+    *row = t.vflip ? 7 - (plane_y & 7) : plane_y & 7;
+    *partial_x = t.hflip ? 7 - (plane_x & 7) : plane_x & 7;
+    return t;
+}
+
+// TODO: overlay, sprites
 static uint16_t line = 0;
 void vhw_vdp_mode_before_line(uint16_t y) {
     line = y;
 }
 
 uint8_t vhw_vdp_mode_next_pixel(uint16_t x) {
-    uint8_t xoff;
-    uint8_t row;
-    struct vhw_tile_entry tile = fg_tile(x, line, &xoff, &row);
-    struct vhw_pixels px = vhw_vdp_read_pixels_at(tile.tile, row);
-    uint8_t color = (px.raw >> ((7 - xoff) * 4)) & 0xF;
-    return color + tile.pal * 16;
+    uint8_t fx, frow, bx, brow;
+    struct vhw_tile_entry ftile = fg_tile(x, line, &fx, &frow);
+    struct vhw_tile_entry btile = bg_tile(x, line, &bx, &brow);
+    struct vhw_pixels fpx = vhw_vdp_read_pixels_at(ftile.tile, frow);
+    struct vhw_pixels bpx = vhw_vdp_read_pixels_at(btile.tile, brow);
+    uint8_t fcolor = (fpx.raw >> ((7 - fx) * 4)) & 0xF;
+    uint8_t bcolor = (bpx.raw >> ((7 - bx) * 4)) & 0xF;
+    if (bcolor && (!fcolor || ftile.prio < btile.prio)) {
+        return bcolor + btile.pal * 16;
+    }
+    return fcolor ? fcolor + ftile.pal * 16 : 0;
 }
 
 struct vhw_display_mode vhw_vdp_mode() {

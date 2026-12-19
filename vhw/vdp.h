@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-// Rough idea: Genesis-style with a 3rd 4 color layer, like SNES Mode 1
+// Rough idea: Genesis-style with a 3rd limited layer, like SNES Mode 1
 // 3x 16 color layers, foreground A, background B, overlay C
 // C can only be very back or very front, no scrolling.
 // Window registers set where on the screen C is active.
@@ -139,7 +139,7 @@ void vhw_vdp_set_bg_addr(uint32_t addr);
 void vhw_vdp_set_overlay_addr(uint32_t addr);
 
 // Nametable dimensions in tiles.
-// Rounds to the next power of 2 to a max of 256. 0 disables the layer.
+// Rounds to the next power of 2 to a max of 256.
 void vhw_vdp_set_fg_size(uint8_t w, uint8_t h);
 void vhw_vdp_set_bg_size(uint8_t w, uint8_t h);
 
@@ -198,7 +198,11 @@ struct vhw_pixels vhw_vdp_read_pixels_at(uint16_t tile, uint8_t row);
 uint8_t vhw_vdp_sprite_scanline_limit();
 uint8_t vhw_vdp_max_sprites();
 
-// todo: window registers, 16x16 tiles, maybe layer palettes
+// Screen-space rectangle where overlay is enabled, right and bot noninclusive.
+void vhw_vdp_set_overlay_region(uint16_t left, uint16_t right, uint16_t top,
+                                uint16_t bot);
+
+// future todo: 16x16 tile mode, maybe layer palettes?
 
 struct vhw_display_mode vhw_vdp_mode();
 
