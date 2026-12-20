@@ -2,6 +2,7 @@
 #include "palette.h"
 
 #include <stddef.h>
+#include <assert.h>
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_pixels.h>
@@ -71,7 +72,7 @@ uint16_t vhw_display_h() {
     return resolution_h;
 }
 
-static void ensure_init() {
+void vhw_display_init() {
     if (!SDL_ShouldInit(&init)) {
         return;
     }
@@ -132,7 +133,9 @@ unlock:
 }
 
 void vhw_display_render() {
-    ensure_init();
+    assert(back_mutex != NULL);
+    assert(front_mutex != NULL);
+
     SDL_LockMutex(back_mutex);
     ensure_backbuffer();
 
@@ -173,8 +176,8 @@ done:
 }
 
 bool vhw_display_update_texture(SDL_Texture *dst) {
+    assert(front_mutex != NULL);
     bool r = false;
-    ensure_init();
     SDL_LockMutex(front_mutex);
     if (front_buf) {
         r = SDL_UpdateTexture(dst, NULL, front_buf->pixels, front_buf->pitch);
@@ -184,8 +187,8 @@ bool vhw_display_update_texture(SDL_Texture *dst) {
 }
 
 bool vhw_display_update_surface(SDL_Surface *dst) {
+    assert(front_mutex != NULL);
     bool r = false;
-    ensure_init();
     SDL_LockMutex(front_mutex);
     if (front_buf) {
         r = SDL_BlitSurface(front_buf, NULL, dst, NULL);

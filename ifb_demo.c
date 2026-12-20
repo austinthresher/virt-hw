@@ -47,6 +47,5 @@ SDL_AppResult app_update() {
 }
 
 void app_exit() {
-    vhw_display_free();
     vhw_mem_free(&vram);
 }

@@ -3,6 +3,7 @@
 #include <SDL3/SDL_main.h>
 
 #include "vhw/display.h"
+#include "vhw/input.h"
 
 #include <stdbool.h>
 
@@ -19,6 +20,7 @@ extern const char *app_title;
 static SDL_Window *window = NULL;
 static SDL_Renderer *renderer = NULL;
 static SDL_Texture *texture = NULL;
+static bool called_app_init = false;
 
 // Make sure the screen texture always matches the virtual display size
 static bool ensure_texture(int w, int h) {
@@ -40,10 +42,16 @@ static bool ensure_texture(int w, int h) {
 
 
 SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[]) {
-    if (!SDL_Init(SDL_INIT_AUDIO | SDL_INIT_VIDEO)) {
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+
+    if (!SDL_Init(SDL_INIT_AUDIO | SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         return SDL_APP_FAILURE;
     }
 
+    vhw_display_init();
+    vhw_input_init();
+
+    called_app_init = true;
     // Set a generic error message just in case app_init() doesn't
     SDL_SetError("app_init() failed");
     if (!app_init()) {
@@ -104,11 +112,10 @@ SDL_AppResult SDL_AppIterate(void* appstate) {
 
 
 SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
-    switch (event->type) {
-        case SDL_EVENT_QUIT:
-            return SDL_APP_SUCCESS;
+    vhw_input_enqueue_event(event);
 
-        // todo: actual input handling + devices
+    switch (event->type) {
+        case SDL_EVENT_QUIT: return SDL_APP_SUCCESS;
         case SDL_EVENT_KEY_DOWN:
             if (event->key.key == SDLK_ESCAPE) {
                 return SDL_APP_SUCCESS;
@@ -132,5 +139,9 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result) {
     if (window) {
         SDL_DestroyWindow(window);
     }
-    app_exit();
+    if (called_app_init) {
+        app_exit();
+    }
+    vhw_input_free();
+    vhw_display_free();
 }

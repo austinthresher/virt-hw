@@ -9,6 +9,9 @@
 typedef struct SDL_Surface SDL_Surface;
 typedef struct SDL_Texture SDL_Texture;
 
+void vhw_display_init();
+void vhw_display_free();
+
 void vhw_display_set_mode(struct vhw_display_mode mode);
 
 // These callbacks, if provided, are called in addition to the mode callbacks.
@@ -24,7 +27,6 @@ void vhw_display_resize(uint16_t w, uint16_t h);
 
 uint16_t vhw_display_w();
 uint16_t vhw_display_h();
-void vhw_display_free();
 
 // This counter increments after every call to vhw_display_render(). Comparing
 // it with a previously returned value will tell you if the internal display
