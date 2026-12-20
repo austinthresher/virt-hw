@@ -91,6 +91,7 @@ SDL_AppResult app_update() {
             vhw_vdp_write_fg_tile(x, y, t);
         }
     }
+    vhw_display_wait(vhw_display_render());
     return SDL_APP_CONTINUE;
 }
 

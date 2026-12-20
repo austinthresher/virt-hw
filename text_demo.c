@@ -89,6 +89,7 @@ bool app_init() {
 }
 
 SDL_AppResult app_update() {
+    vhw_display_wait(vhw_display_render());
     return SDL_APP_CONTINUE;
 }
 

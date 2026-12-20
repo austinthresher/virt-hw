@@ -99,6 +99,7 @@ SDL_AppResult app_update() {
     static int t = 0;
     t++; // Animate something so we can tell it's moving
     vhw_ifb_set_scroll(t, (uint16_t)(64 * SDL_sin(t / 50.0)));
+    vhw_display_wait(vhw_display_render());
     return SDL_APP_CONTINUE;
 }
 

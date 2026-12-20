@@ -7,11 +7,11 @@
 
 #include <stdbool.h>
 
-#define FPS_CAP "120"
+#define FPS_CAP "60"
 #define SCALING SDL_LOGICAL_PRESENTATION_INTEGER_SCALE
 #define ZOOM 2
 
-// These are kept separate in app.c so that this file can focus entirely on SDL
+// These linked separately so that this file can focus entirely on SDL
 bool app_init();
 SDL_AppResult app_update();
 void app_exit();
@@ -21,25 +21,27 @@ static SDL_Window *window = NULL;
 static SDL_Renderer *renderer = NULL;
 static SDL_Texture *texture = NULL;
 static bool called_app_init = false;
+static SDL_AtomicInt running;
+static SDL_Thread *thread = NULL;
 
-// Make sure the screen texture always matches the virtual display size
-static bool ensure_texture(int w, int h) {
-    if (!renderer) {
-        return false;
+int SDLCALL app_thread(void *_ctx) {
+    while (SDL_GetAtomicInt(&running)) {
+        SDL_ClearError();
+        int ret = app_update();
+        if (ret != SDL_APP_CONTINUE) {
+            SDL_SetAtomicInt(&running, 0);
+            return ret;
+        }
     }
-    if (texture && texture->w == w && texture->h == h) {
-        return true;
-    }
-    SDL_DestroyTexture(texture);
-    texture = SDL_CreateTexture(
-        renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, w, h);
-    if (!texture) {
-        return false;
-    }
-    SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
-    return true;
+    return SDL_APP_SUCCESS;
 }
 
+static void quit() {
+    if (SDL_SetAtomicInt(&running, 0)) {
+        // Make sure we aren't waiting forever on the display
+        vhw_display_notify(UINT64_MAX);
+    }
+}
 
 SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[]) {
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
@@ -86,38 +88,53 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[]) {
         return SDL_APP_FAILURE;
     }
 
+    SDL_SetAtomicInt(&running, 1);
+    thread = SDL_CreateThread(app_thread, app_title, NULL);
+
+    if (thread == NULL) {
+        quit();
+        return SDL_APP_FAILURE;
+    }
+
     return SDL_APP_CONTINUE;
 }
 
-
 SDL_AppResult SDL_AppIterate(void* appstate) {
-    SDL_ClearError();
-    int ret = app_update();
-    if (ret != SDL_APP_CONTINUE) {
-        return ret;
+    if (!SDL_GetAtomicInt(&running)) {
+        return SDL_APP_SUCCESS;
+    }
+
+    if (texture && (texture->w != vhw_display_w() ||
+                    texture->h == vhw_display_h())) {
+        SDL_DestroyTexture(texture);
+        texture = NULL;
+    }
+    if (!texture) {
+        texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888,
+            SDL_TEXTUREACCESS_STREAMING, vhw_display_w(), vhw_display_h());
+        SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
     }
 
     // Render the virtual display to the actual screen
-    if (!ensure_texture(vhw_display_w(), vhw_display_h())) {
-        return SDL_APP_FAILURE;
-    }
-    vhw_display_render();
-    vhw_display_update_texture(texture);
+    uint64_t frame = vhw_display_update_texture(texture);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     SDL_RenderTexture(renderer, texture, NULL, NULL);
     SDL_RenderPresent(renderer);
+    vhw_display_notify(frame);
     return SDL_APP_CONTINUE;
 }
-
 
 SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
     vhw_input_enqueue_event(event);
 
     switch (event->type) {
-        case SDL_EVENT_QUIT: return SDL_APP_SUCCESS;
+        case SDL_EVENT_QUIT:
+            quit();
+            return SDL_APP_SUCCESS;
         case SDL_EVENT_KEY_DOWN:
             if (event->key.key == SDLK_ESCAPE) {
+                quit();
                 return SDL_APP_SUCCESS;
             }
             break;
@@ -125,8 +142,15 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event) {
     return SDL_APP_CONTINUE;
 }
 
-
 void SDL_AppQuit(void* appstate, SDL_AppResult result) {
+    quit(); // Just in case
+    if (thread) {
+        int ret;
+        SDL_WaitThread(thread, &ret);
+        if (result == SDL_APP_SUCCESS) {
+            result = ret;
+        }
+    }
     if (result == SDL_APP_FAILURE) {
         SDL_Log("Error: %s", SDL_GetError());
     }

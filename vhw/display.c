@@ -17,9 +17,14 @@ static uint8_t background_pixel(uint16_t _x) { return 0; }
 static SDL_InitState init;
 static SDL_Mutex *front_mutex = NULL;
 static SDL_Mutex *back_mutex = NULL;
+
+static SDL_Mutex *frame_mutex = NULL;
+static SDL_Condition *frame_cond = NULL;
+
 static SDL_Surface *front_buf = NULL;
 static SDL_Surface *back_buf = NULL;
-static uint64_t frame_count = 0;
+static uint64_t rendered_count = 0;
+static uint64_t displayed_count = 0;
 
 static uint16_t resolution_w = 640;
 static uint16_t resolution_h = 400;
@@ -78,10 +83,20 @@ void vhw_display_init() {
     }
     front_mutex = SDL_CreateMutex();
     back_mutex = SDL_CreateMutex();
+    frame_mutex = SDL_CreateMutex();
+    frame_cond = SDL_CreateCondition();
     SDL_SetInitialized(&init, true);
 }
 
 void vhw_display_free() {
+    if (frame_mutex && frame_cond) {
+        if (SDL_TryLockMutex(frame_mutex)) {
+            displayed_count = UINT64_MAX;
+            SDL_BroadcastCondition(frame_cond);
+            SDL_UnlockMutex(frame_mutex);
+        }
+    }
+
     if (!SDL_ShouldQuit(&init)) {
         return;
     }
@@ -110,11 +125,42 @@ void vhw_display_free() {
         back_mutex = NULL;
     }
 
+    if (frame_mutex) {
+        SDL_DestroyMutex(frame_mutex);
+        frame_mutex = NULL;
+    }
+
+    if (frame_cond) {
+        SDL_DestroyCondition(frame_cond);
+        frame_cond = NULL;
+    }
+
     SDL_SetInitialized(&init, false);
 }
 
-uint64_t vhw_display_frame_count() {
-    return frame_count;
+uint64_t vhw_display_rendered_frame() {
+    return rendered_count;
+}
+
+uint64_t vhw_display_displayed_frame() {
+    return displayed_count;
+}
+
+void vhw_display_wait(uint64_t frame_number) {
+    assert(frame_mutex != NULL);
+    SDL_LockMutex(frame_mutex);
+    while (displayed_count < frame_number) {
+        SDL_WaitCondition(frame_cond, frame_mutex);
+    }
+    SDL_UnlockMutex(frame_mutex);
+}
+
+void vhw_display_notify(uint64_t frame_number) {
+    // No assert here because we might hit this on cleanup
+    SDL_LockMutex(frame_mutex);
+    displayed_count = frame_number;
+    SDL_BroadcastCondition(frame_cond);
+    SDL_UnlockMutex(frame_mutex);
 }
 
 static void ensure_backbuffer() {   
@@ -132,13 +178,13 @@ unlock:
     SDL_UnlockMutex(back_mutex);
 }
 
-void vhw_display_render() {
+uint64_t vhw_display_render() {
     assert(back_mutex != NULL);
     assert(front_mutex != NULL);
 
     SDL_LockMutex(back_mutex);
     ensure_backbuffer();
-
+    uint64_t ret = ++rendered_count;
     SDL_Surface *s = back_buf;
     if (SDL_MUSTLOCK(s)) {
         SDL_LockSurface(s);
@@ -169,30 +215,30 @@ void vhw_display_render() {
     SDL_LockMutex(front_mutex);
     back_buf = front_buf;
     front_buf = s;
-    frame_count++;
     SDL_UnlockMutex(front_mutex);
 done:
     SDL_UnlockMutex(back_mutex);
+    return ret;
 }
 
-bool vhw_display_update_texture(SDL_Texture *dst) {
+uint64_t vhw_display_update_texture(SDL_Texture *dst) {
     assert(front_mutex != NULL);
-    bool r = false;
     SDL_LockMutex(front_mutex);
+    uint64_t ret = rendered_count;
     if (front_buf) {
-        r = SDL_UpdateTexture(dst, NULL, front_buf->pixels, front_buf->pitch);
+        SDL_UpdateTexture(dst, NULL, front_buf->pixels, front_buf->pitch);
     }
     SDL_UnlockMutex(front_mutex);
-    return r;
+    return ret;
 }
 
-bool vhw_display_update_surface(SDL_Surface *dst) {
+uint64_t vhw_display_update_surface(SDL_Surface *dst) {
     assert(front_mutex != NULL);
-    bool r = false;
     SDL_LockMutex(front_mutex);
+    uint64_t ret = rendered_count;
     if (front_buf) {
-        r = SDL_BlitSurface(front_buf, NULL, dst, NULL);
+        SDL_BlitSurface(front_buf, NULL, dst, NULL);
     }
     SDL_UnlockMutex(front_mutex);
-    return r;
+    return ret;
 }
