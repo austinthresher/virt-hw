@@ -39,20 +39,28 @@ void vhw_text_set_attr_addr(uint32_t addr, bool interleaved) {
     attr_inter = interleaved;
 }
 
+uint32_t vhw_text_addr_of_char(uint8_t x, uint8_t y) {
+    return char_addr + ((y*columns + x) << char_inter);
+}
+
+uint32_t vhw_text_addr_of_attr(uint8_t x, uint8_t y) {
+    return attr_addr + ((y*columns + x) << attr_inter);
+}
+
 char vhw_text_read_char(uint8_t x, uint8_t y) {
-    return vhw_mem_read(vram, char_addr + ((y*columns + x) << char_inter));
+    return vhw_mem_read(vram, vhw_text_addr_of_char(x, y));
 }
 
 uint8_t vhw_text_read_attr(uint8_t x, uint8_t y) {
-    return vhw_mem_read(vram, attr_addr + ((y*columns + x) << attr_inter));
+    return vhw_mem_read(vram, vhw_text_addr_of_attr(x, y));
 }
 
 void vhw_text_write_char(uint8_t x, uint8_t y, char c) {
-    vhw_mem_write(vram, char_addr + ((y*columns + x) << char_inter), c);
+    vhw_mem_write(vram, vhw_text_addr_of_char(x, y), c);
 }
 
 void vhw_text_write_attr(uint8_t x, uint8_t y, uint8_t attr) {
-    vhw_mem_write(vram, attr_addr + ((y*columns + x) << attr_inter), attr);
+    vhw_mem_write(vram, vhw_text_addr_of_attr(x, y), attr);
 }
 
 void vhw_text_write_char_attr(uint8_t x, uint8_t y, char c, uint8_t attr) {

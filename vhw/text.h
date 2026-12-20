@@ -19,6 +19,9 @@ void vhw_text_set_char_addr(uint32_t addr, bool interleaved);
 // For interleaved to work properly, set the attr address to char addr + 1
 void vhw_text_set_attr_addr(uint32_t addr, bool interleaved);
 
+uint32_t vhw_text_addr_of_char(uint8_t x, uint8_t y);
+uint32_t vhw_text_addr_of_attr(uint8_t x, uint8_t y);
+
 char vhw_text_read_char(uint8_t x, uint8_t y);
 uint8_t vhw_text_read_attr(uint8_t x, uint8_t y);
 void vhw_text_write_char(uint8_t x, uint8_t y, char c);

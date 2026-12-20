@@ -69,6 +69,7 @@ void vhw_input_enqueue_event(const SDL_Event *event) {
             return; // Ignore the event
         
         // Input event whitelist
+        case SDL_EVENT_QUIT: // We need to be able to exit
         case SDL_EVENT_KEY_DOWN:
         case SDL_EVENT_KEY_UP:
         case SDL_EVENT_KEYMAP_CHANGED:
